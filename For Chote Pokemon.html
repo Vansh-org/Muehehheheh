@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For Chote Pokemon</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1a1025;--bg2:#2d1b4e;--pink:#ff6b9d;--gold:#ffd166;--red:#ff4d6d;--ink:#3b1f4a;--paper:#fff0d4;--paper2:#f5d9a8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;color:var(--gold);-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}
+body{font-family:'VT323',monospace;background:linear-gradient(var(--bg),var(--bg2))}
+canvas{image-rendering:pixelated}
+#bg{position:fixed;inset:0;width:100%;height:100%;display:block}
+.pxb{box-shadow:0 -4px 0 0 var(--c,#000),0 4px 0 0 var(--c,#000),-4px 0 0 0 var(--c,#000),4px 0 0 0 var(--c,#000)}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;pointer-events:none;padding:16px}
+#title{font:12px/1.8 'Press Start 2P',monospace;color:var(--pink);text-align:center;text-shadow:3px 3px 0 #000}
+#env{position:relative;width:min(70vw,280px);aspect-ratio:32/22;pointer-events:auto;cursor:pointer;perspective:600px;animation:float 2.4s steps(6) infinite}
+#env canvas{position:absolute;left:0;width:100%}
+#envBody{top:0;height:100%}
+#flap{top:0;height:54.5%;transform-origin:top;transition:transform .7s steps(7);z-index:3;backface-visibility:visible}
+#seal{width:28%!important;left:36%!important;top:34%;height:auto;z-index:4;animation:pulse .8s steps(2) infinite;transition:opacity .3s}
+#env.open #flap{transform:rotateX(180deg);z-index:1}
+#env.open #seal{opacity:0;animation:none}
+@keyframes float{50%{transform:translateY(-10px)}}
+@keyframes pulse{50%{transform:scale(1.18)}}
+#hint{font:10px 'Press Start 2P',monospace;color:var(--gold);animation:blink 1s steps(2) infinite;text-align:center}
+@keyframes blink{50%{opacity:.25}}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff6c9,#ffd166 35%,#ff6b9d 80%);z-index:5}
+#flash.go{animation:fl 1.2s steps(10) forwards}
+@keyframes fl{0%{opacity:0}25%{opacity:.95}100%{opacity:0}}
+#mute{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:16px;z-index:9;width:44px;height:44px;background:var(--bg2);border:0;--c:var(--gold);cursor:pointer;display:grid;place-items:center;padding:0}
+#mute canvas{width:28px;height:28px}
+#letterWrap{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));background:rgba(26,16,37,.55)}
+#letterWrap.show{display:flex}
+#card{--c:var(--ink);position:relative;width:min(100%,460px);max-height:100%;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:0;padding:14px;transform-origin:bottom;animation:rise .9s steps(9) both;outline:4px solid var(--paper2);outline-offset:-10px}
+@keyframes rise{0%{transform:translateY(60%) scaleY(.1);opacity:0}100%{transform:none;opacity:1}}
+#cardHead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px 10px}
+#cardHead h2{font:11px/1.6 'Press Start 2P',monospace;margin:0;color:var(--red)}
+.btn{font:10px/1.5 'Press Start 2P',monospace;border:0;padding:10px 12px;background:var(--pink);color:#fff;--c:var(--ink);cursor:pointer;text-shadow:2px 2px 0 var(--ink);min-height:44px}
+.btn:active{transform:translate(2px,2px)}
+.btn.alt{background:var(--gold);color:var(--ink);text-shadow:none}
+#text{flex:1;overflow-y:auto;font-size:24px;line-height:1.15;white-space:pre-wrap;padding:6px 10px 10px;-webkit-overflow-scrolling:touch;user-select:text}
+#cursor{display:inline-block;width:10px;height:18px;background:var(--red);animation:blink .6s steps(2) infinite;vertical-align:-2px}
+#foot{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:12px 6px 6px}
+#badge{position:fixed;left:50%;top:22%;z-index:12;transform:translate(-50%,0);font:12px/1.6 'Press Start 2P',monospace;background:var(--gold);color:var(--ink);padding:14px 18px;--c:var(--ink);display:none;text-align:center;pointer-events:none}
+#badge.go{display:block;animation:pop 1.8s steps(12) forwards}
+@keyframes pop{0%{transform:translate(-50%,30px) scale(.3);opacity:0}15%{transform:translate(-50%,0) scale(1.15);opacity:1}25%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-30px);opacity:0}}
+#pic{margin:4px auto 18px;width:min(88%,300px);text-align:center;white-space:normal}
+#frame{--c:var(--ink);position:relative;padding:10px;background:conic-gradient(var(--pink) 25%,var(--gold) 0 50%,var(--pink) 0 75%,var(--gold) 0) 0 0/16px 16px;animation:wob 3s steps(2) infinite}
+@keyframes wob{50%{transform:rotate(-.8deg)}}
+#photo{background:var(--ink);padding:4px;aspect-ratio:1/1;display:grid;place-items:center;outline:4px solid var(--ink)}
+#photo img{width:100%;height:100%;object-fit:cover;display:block;image-rendering:auto}
+#photo .ph{font:10px/2 'Press Start 2P',monospace;color:var(--gold);padding:8px}
+.ch{position:absolute;font:14px 'Press Start 2P',monospace;color:var(--red);background:var(--paper);width:26px;height:26px;display:grid;place-items:center;z-index:2}
+.ch.tl{top:-10px;left:-10px}.ch.tr{top:-10px;right:-10px}.ch.bl{bottom:-10px;left:-10px}.ch.br{bottom:-10px;right:-10px}
+#plate{display:inline-block;margin-top:14px;font:9px/1.6 'Press Start 2P',monospace;background:var(--gold);color:var(--ink);padding:8px 12px;box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink)}
+@media (prefers-reduced-motion:reduce){#env,#seal,#hint{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<button id="mute" class="pxb" aria-label="Toggle sound"><canvas id="spk" width="8" height="8"></canvas></button>
+<div id="stage">
+  <div id="title">FOR CHOTE POKEMON</div>
+  <div id="env" role="button" aria-label="Open the envelope">
+    <canvas id="envBody" width="32" height="22"></canvas>
+    <canvas id="flap" width="32" height="12"></canvas>
+    <canvas id="seal" width="7" height="6"></canvas>
+  </div>
+  <div id="hint">[ TAP TO OPEN ]</div>
+</div>
+<div id="flash"></div>
+<div id="letterWrap">
+  <div id="card" class="pxb">
+    <div id="cardHead"><h2>Dear Chote Pokemon</h2><button class="btn alt pxb" id="close">CLOSE</button></div>
+    <div id="text"><div id="pic"><div id="frame" class="pxb"><span class="ch tl">♥</span><span class="ch tr">♥</span><span class="ch bl">♥</span><span class="ch br">♥</span><div id="photo"></div></div></div><span id="body"></span></div>
+    <div id="foot">
+      <button class="btn alt pxb" id="skip">SHOW ALL</button>
+      <button class="btn pxb" id="send">SEND A HEART BACK ❤️</button>
+    </div>
+  </div>
+</div>
+<div id="badge" class="pxb">LOVE<br>RECEIVED!</div>
+
+<script>
+const LETTER = `My dearest Chote Pokemon,
+
+I don’t know how to fit all of my love into words, but I want to try, because you deserve to hear it out loud, again and again.
+
+Every day, across all those miles, you are the first thing I think of when I wake up and the last thing I hold in my heart before I fall asleep. Distance has tried to make us small, but it has only shown me how big this love really is.
+
+You are my favourite notification, my safest place, and my brightest star. When you laugh, the whole world feels softer. When you’re sad, I wish I could cross every border just to hold your hand. And the days I can’t, I send my heart to sit beside you instead.
+
+Thank you for choosing me, for being patient, for believing in us even on the quiet, lonely nights. You make me braver and kinder, and you make me want to be someone worthy of you.
+
+One day there will be no more screens, no more goodbyes at the end of a call. Only you, me, and a very long hug. Until then, know that every second apart is just a second closer to forever.
+
+I love you, today and always. You are my whole heart, my little Pokemon, my favourite person in every world.
+
+Forever yours,
+pufferfish ❤️`;
+
+const $=id=>document.getElementById(id);
+const bg=$('bg'),ctx=bg.getContext('2d');
+let W,H,P=4,glow=0,muted=false,actx=null;
+
+/* ---------- sprites ---------- */
+function paint(cv,rows,pal){const c=cv.getContext('2d');rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(pal[ch]){c.fillStyle=pal[ch];c.fillRect(x,y,1,1)}}))}
+const HEART=['.XX.XX.','XXXXXXX','XXXXXXX','.XXXXX.','..XXX..','...X...'];
+const heartCv=(col)=>{const c=document.createElement('canvas');c.width=7;c.height=6;paint(c,HEART,{X:col});return c};
+const hearts=[heartCv('#ff6b9d'),heartCv('#ff4d6d'),heartCv('#ffd166')];
+// envelope body
+(function(){const c=$('envBody').getContext('2d');
+ c.fillStyle='#5b2a6e';c.fillRect(0,0,32,22);
+ c.fillStyle='#ffe3ec';c.fillRect(1,1,30,20);
+ c.fillStyle='#ffb3cc';
+ for(let i=0;i<11;i++){c.fillRect(1+i,20-i,1,1);c.fillRect(30-i,20-i,1,1)}
+ c.fillStyle='#ffc9da';c.fillRect(1,11,30,0);
+ c.fillStyle='#ff9bbd';c.fillRect(1,20,30,1);
+})();
+// flap
+(function(){const c=$('flap').getContext('2d');
+ for(let y=0;y<12;y++){const x0=y,x1=31-y;if(x1<x0)break;
+  c.fillStyle='#5b2a6e';c.fillRect(x0,y,x1-x0+1,1);
+  if(y<11){c.fillStyle='#ff8fb5';c.fillRect(x0+1,y,Math.max(0,x1-x0-1),1)}
+  else{c.fillStyle='#ff8fb5';c.fillRect(x0+1,y,Math.max(0,x1-x0-1),0)}}
+ c.fillStyle='#ffb3cc';for(let y=0;y<10;y++)c.fillRect(y+2,y,2,1);
+})();
+paint($('seal'),HEART,{X:'#ff4d6d'});
+const sc=$('seal').getContext('2d');sc.fillStyle='#ffd166';sc.fillRect(1,1,1,1);
+const SPK_ON=['....X...','...XX..X','XXXXX.X.','XXXXX.XX','XXXXX.XX','XXXXX.X.','...XX..X','....X...'];
+const SPK_OFF=['....X...','...XX.X.','XXXXX..X','XXXXX.X.'.replace('.X.','X..'),'XXXXX.X.','XXXXX..X','...XX.X.','....X...'];
+function drawSpk(){const c=$('spk');c.getContext('2d').clearRect(0,0,8,8);paint(c,muted?SPK_OFF:SPK_ON,{X:muted?'#ff4d6d':'#ffd166'})}
+drawSpk();
+
+/* ---------- audio ---------- */
+function tone(f,d=.1,t='square',v=.05,when=0){if(muted)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain(),s=actx.currentTime+when;o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(actx.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const sparkle=()=>{tone(1318,.08,'square',.04);tone(1760,.1,'square',.03,.06)};
+const chime=()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.18,'square',.05,i*.09));
+$('mute').onclick=e=>{e.stopPropagation();muted=!muted;drawSpk();if(!muted)tone(880,.08)};
+
+/* ---------- background ---------- */
+let stars=[],flies=[],clouds=[],floaters=[],parts=[];
+function resize(){const d=1;W=bg.width=innerWidth;H=bg.height=innerHeight;
+ stars=Array.from({length:Math.floor(W*H/6000)},()=>({x:Math.random()*W,y:Math.random()*H,p:Math.random()*6,s:Math.random()<.2?2:1,b:0}));
+ flies=Array.from({length:14},()=>({x:Math.random()*W,y:Math.random()*H,a:Math.random()*6.28,s:.2+Math.random()*.4,p:Math.random()*6}));
+ clouds=Array.from({length:4},(_,i)=>({x:Math.random()*W,y:40+i*(H/5),w:6+Math.floor(Math.random()*4),v:.1+Math.random()*.15}));
+ floaters=Array.from({length:12},()=>newFloater(true))}
+function newFloater(init){return{x:Math.random()*W,y:init?Math.random()*H:H+30,v:.3+Math.random()*.5,p:Math.random()*6,h:Math.floor(Math.random()*3),sc:Math.random()<.5?2:3}}
+addEventListener('resize',resize);resize();
+const snap=v=>Math.round(v/P)*P;
+
+function burst(x,y,n=16,hearts_=false){
+ for(let i=0;i<n;i++){const a=Math.random()*6.28,s=1.5+Math.random()*4;
+  parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-(hearts_?1:0),l:1,d:.012+Math.random()*.02,heart:hearts_&&Math.random()<.6,h:Math.floor(Math.random()*3),c:['#fff','#ffd166','#ff6b9d'][i%3]})}
+ stars.forEach(s=>{const d=Math.hypot(s.x-x,s.y-y);if(d<160)s.b=1})}
+function ripple(x,y){parts.push({x,y,ring:1,r:4,l:1,d:.03})}
+function tapBg(e){const t=e.touches?e.touches[0]:e;const x=t.clientX,y=t.clientY;burst(x,y,14);ripple(x,y);sparkle()}
+bg.addEventListener('pointerdown',tapBg);
+$('stage').addEventListener('pointerdown',e=>{if(!e.target.closest('#env'))tapBg(e)});
+
+function sprite(cv,x,y,sc){ctx.drawImage(cv,snap(x),snap(y),7*sc,6*sc)}
+function frame(t){
+ ctx.imageSmoothingEnabled=false;
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#1a1025');g.addColorStop(1,'#2d1b4e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ stars.forEach(s=>{const tw=(Math.sin(t/400+s.p)+1)/2;s.b*=.95;const a=Math.min(1,.25+tw*.5+s.b+glow*.4);
+  ctx.fillStyle=`rgba(255,${230+Math.floor(tw*25)},${200+Math.floor(s.b*55)},${a})`;const z=P*s.s*(s.b>.3?1.5:1);ctx.fillRect(snap(s.x),snap(s.y),z,z);
+  if(s.b>.4){ctx.fillRect(snap(s.x)-P,snap(s.y),P,P);ctx.fillRect(snap(s.x)+z,snap(s.y),P,P);ctx.fillRect(snap(s.x),snap(s.y)-P,P,P);ctx.fillRect(snap(s.x),snap(s.y)+z,P,P)}});
+ clouds.forEach(c=>{c.x+=c.v;if(c.x>W+120)c.x=-160;ctx.fillStyle=`rgba(120,90,170,${.28+glow*.2})`;
+  for(let i=0;i<c.w;i++){const h=P*(1+(i>0&&i<c.w-1?1:0)+(i>1&&i<c.w-2?1:0));ctx.fillRect(snap(c.x)+i*P*2,snap(c.y)-h+P,P*2,h)}});
+ flies.forEach(f=>{f.a+=(Math.random()-.5)*.2;f.x+=Math.cos(f.a)*f.s*2;f.y+=Math.sin(f.a)*f.s*2;if(f.x<0)f.x=W;if(f.x>W)f.x=0;if(f.y<0)f.y=H;if(f.y>H)f.y=0;
+  const on=Math.sin(t/300+f.p)>-.2;if(on){ctx.fillStyle='rgba(255,209,102,.9)';ctx.fillRect(snap(f.x),snap(f.y),P,P);ctx.fillStyle='rgba(255,209,102,.25)';ctx.fillRect(snap(f.x)-P,snap(f.y),P*3,P);ctx.fillRect(snap(f.x),snap(f.y)-P,P,P*3)}});
+ floaters.forEach((h,i)=>{h.y-=h.v;ctx.globalAlpha=.55+glow*.4;sprite(hearts[h.h],h.x+Math.sin(t/700+h.p)*10,h.y,h.sc);ctx.globalAlpha=1;if(h.y<-40)floaters[i]=newFloater(false)});
+ parts=parts.filter(p=>p.l>0);
+ parts.forEach(p=>{p.l-=p.d;
+  if(p.ring){p.r+=5;ctx.strokeStyle=`rgba(255,209,102,${p.l})`;ctx.lineWidth=P;ctx.strokeRect(snap(p.x-p.r),snap(p.y-p.r),snap(p.r*2),snap(p.r*2));return}
+  p.x+=p.vx;p.y+=p.vy;p.vy+=p.fall?.0:.05;if(p.rain)p.vy=p.vy;
+  ctx.globalAlpha=Math.max(0,Math.min(1,p.l*1.5));
+  if(p.heart)sprite(hearts[p.h],p.x,p.y,p.big?4:2);else{ctx.fillStyle=p.c;const z=p.l>.5?P*2:P;ctx.fillRect(snap(p.x),snap(p.y),z,z)}
+  ctx.globalAlpha=1});
+ if(glow>0){ctx.fillStyle=`rgba(255,160,180,${glow*.22})`;ctx.fillRect(0,0,W,H);glow=Math.max(0,glow-.004)}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- flow ---------- */
+const env=$('env'),wrap=$('letterWrap'),txt=$('text'),body=$('body');
+/* Photo: put pic1.jpg (or .jpeg/.png/.webp/.gif) next to index.html on GitHub */
+const PH=`<div class="ph">your photo<br>goes here</div>`;
+$('photo').innerHTML=PH;
+const exts=['jpg','jpeg','png','webp','gif'];let ei=0;
+(function loadPic(){const im=new Image();im.alt='Us together';im.onload=()=>{$('photo').innerHTML='';$('photo').appendChild(im)};im.onerror=()=>{if(++ei<exts.length)loadPic()};im.src='pic1.'+exts[ei]})();
+let opened=false,timer=null,idx=0;
+function openEnv(e){
+ if(opened)return;opened=true;
+ const r=env.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ $('flash').classList.remove('go');void $('flash').offsetWidth;$('flash').classList.add('go');
+ glow=1;chime();burst(cx,cy,50,true);burst(cx,cy,40);
+ setTimeout(()=>{env.classList.add('open');sparkle();burst(cx,cy-20,30,true)},350);
+ setTimeout(showLetter,1500)}
+env.addEventListener('pointerdown',e=>{e.stopPropagation();openEnv()});
+function showLetter(){wrap.classList.add('show');$('card').style.animation='none';void $('card').offsetWidth;$('card').style.animation='';
+ body.innerHTML='';idx=0;$('skip').style.display='';txt.scrollTop=0;
+ const cur='<span id="cursor"></span>';
+ clearInterval(timer);timer=setInterval(()=>{idx++;body.textContent=LETTER.slice(0,idx);body.insertAdjacentHTML('beforeend',cur);
+  if(idx%3===0)tone(900+Math.random()*200,.03,'square',.012);
+  txt.scrollTop=txt.scrollHeight;
+  if(idx>=LETTER.length)finish()},28)}
+function finish(){clearInterval(timer);body.textContent=LETTER;$('skip').style.display='none'}
+$('skip').onclick=()=>{finish();txt.scrollTop=0;sparkle()};
+$('close').onclick=()=>{clearInterval(timer);wrap.classList.remove('show');env.classList.remove('open');opened=false;tone(392,.12);tone(330,.15,'square',.05,.1)};
+$('send').onclick=e=>{
+ chime();glow=.8;
+ for(let i=0;i<46;i++)setTimeout(()=>{parts.push({x:Math.random()*W,y:-20,vx:(Math.random()-.5)*1.2,vy:2+Math.random()*3,l:1.6,d:.006,heart:true,h:Math.floor(Math.random()*3),big:Math.random()<.4,c:'#ff6b9d'});if(i%6==0)sparkle()},i*45);
+ const b=$('badge');b.classList.remove('go');void b.offsetWidth;b.classList.add('go')};
+</script>
+</body>
+</html>
